@@ -315,8 +315,7 @@ def narrar_abertura_duelo(
     prompt = f"""Escreve um prólogo atmosférico de exatamente 4 frases em Português.
 Usa a lenda antiga e sombria da arena para situar por que estes dois lutadores se enfrentam ali.
 Integra suas histórias, personalidades e cicatrizes/tópicos da memória evolutiva, sem contradizer as fichas.
-Tom de RPG de mesa, fantasia medieval séria. Usa os nomes e terceira pessoa. Responde somente:
-PROLOGO: quatro frases do prólogo
+Tom de RPG de mesa, fantasia medieval séria. Usa os nomes e terceira pessoa.
 
 ARENA: {arena['nome']} — {arena['descricao']}
 Lenda: {arena['lore']}
