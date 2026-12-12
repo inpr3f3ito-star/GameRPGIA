@@ -1,0 +1,23 @@
+{
+  "nome": "Kellor",
+  "vitorias": 0,
+  "derrotas": 0,
+  "atributos_base": {
+    "classe": "Assasino das Sombras",
+    "hp_max": 100,
+    "mana_max": 80,
+    "forca": 5,
+    "agilidade": 8,
+    "arcano": 4,
+    "habilidades_base": [
+      "Esquiva Perfeita",
+      "Ataque de Chame",
+      "Contra-Torpedos"
+    ]
+  },
+  "inventario": [
+    "Espada de Vento",
+    "Chapeu de Veleiros"
+  ],
+  "memoria_evolutiva": []
+}

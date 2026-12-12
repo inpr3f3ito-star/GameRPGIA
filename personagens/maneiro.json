@@ -1,0 +1,23 @@
+{
+  "nome": "Maneiro",
+  "vitorias": 0,
+  "derrotas": 0,
+  "atributos_base": {
+    "classe": "Mago",
+    "hp_max": 100,
+    "mana_max": 80,
+    "forca": 5,
+    "agilidade": 8,
+    "arcano": 4,
+    "habilidades_base": [
+      "Corte Relâmpago",
+      "Passo Sombrio",
+      "Escudo de Pedra"
+    ]
+  },
+  "inventario": [
+    "Poção de Cura",
+    "Frasco de Veneno"
+  ],
+  "memoria_evolutiva": []
+}

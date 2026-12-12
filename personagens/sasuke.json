@@ -1,0 +1,23 @@
+{
+  "nome": "Sasuke",
+  "vitorias": 0,
+  "derrotas": 0,
+  "atributos_base": {
+    "classe": "Ninja",
+    "hp_max": 100,
+    "mana_max": 80,
+    "forca": 5,
+    "agilidade": 8,
+    "arcano": 4,
+    "habilidades_base": [
+      "Técnica de Flash",
+      "Espada de Lâmina",
+      "Inalar Vento"
+    ]
+  },
+  "inventario": [
+    "Lupa de Ninja",
+    "Escudo de Chakra"
+  ],
+  "memoria_evolutiva": []
+}
