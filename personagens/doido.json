@@ -1,0 +1,28 @@
+{
+  "nome": "Doido",
+  "vitorias": 2,
+  "derrotas": 0,
+  "historia": "",
+  "personalidade": "",
+  "atributos_base": {
+    "classe": "Guerreiro",
+    "hp_max": 125,
+    "mana_max": 55,
+    "forca": 8,
+    "agilidade": 4,
+    "arcano": 3,
+    "habilidades_base": [
+      "Aço de Luta",
+      "Luta de Arco e Flecha",
+      "Defesa do Chão"
+    ]
+  },
+  "inventario": [
+    "Lança de Fogo",
+    "Espada de Ferro"
+  ],
+  "memoria_evolutiva": [
+    "TRAUMA: Ferimentos causados pelos golpes ferrenhos do Kellor",
+    "CICATRIZ: Marcas deixadas pela espada de ferro cortando o pilares"
+  ]
+}

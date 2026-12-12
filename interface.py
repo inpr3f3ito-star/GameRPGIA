@@ -1,4 +1,5 @@
 import random
+from textwrap import shorten
 from typing import Optional
 from rich.console import Console
 from rich.panel import Panel
@@ -6,7 +7,7 @@ from rich.table import Table
 from rich.prompt import Prompt
 from rich import box
 
-from modelos import AtributosBase, FichaEvolutiva, LutadorCombate
+from modelos import Arena, AtributosBase, FichaEvolutiva, LIMITE_INVENTARIO, LutadorCombate
 from persistencia import salvar_ficha, carregar_todas_fichas
 from ia_mestre import gerar_kit_inicial
 
@@ -26,15 +27,64 @@ def formatar_status(status_dict: dict[str, int]) -> str:
     return ", ".join(f"{k} ({v}t)" for k, v in status_dict.items())
 
 
-def renderizar_arena(turno: int, arena: str, l1: LutadorCombate, l2: LutadorCombate, ultimo_evento: str):
+def solicitar_reacao(defensor: LutadorCombate) -> tuple[str, str | None]:
+    console.print(
+        Panel(
+            "[cyan]1.[/cyan] Esquivar — AGI e bônus da arena; sucesso evita 100% do dano\n"
+            "[yellow]2.[/yellow] Bloquear — FOR e bônus da arena; sucesso reduz o dano\n"
+            "[red]3.[/red] Contra-atacar — sucesso evita o golpe e devolve dano; falha aumenta o dano recebido\n"
+            "Opcional: habilidade própria (+3, custa 15 Mana) ou item do inventário "
+            "(+3, será consumido se válido).",
+            title=f"Reação de {defensor.ficha.nome}",
+            border_style="magenta",
+        )
+    )
+    escolha = Prompt.ask(
+        "Reação (1/2/3 ou nome de habilidade/item)", default="1"
+    ).strip()
+    tipos = {"1": "ESQUIVAR", "2": "BLOQUEAR", "3": "CONTRA-ATACAR"}
+    if escolha in tipos:
+        return tipos[escolha], None
+
+    console.print(
+        Panel(
+            f"{defensor.ficha.nome} prepara [bold]{escolha}[/bold]. "
+            "Escolha como usar esse recurso na reação.",
+            title="Tipo de reação",
+            border_style="magenta",
+        )
+    )
+    tipo = Prompt.ask(
+        "Reação", choices=["1", "2", "3"], default="1"
+    )
+    return tipos[tipo], escolha
+
+
+def renderizar_abertura_duelo(arena: Arena, prologo: str, iniciativa: str) -> None:
+    console.print(
+        Panel(
+            f"[italic]{arena['lore']}[/italic]\n\n"
+            f"{prologo}\n\n[bold cyan]{iniciativa}[/bold cyan]",
+            title="📖 Prólogo do Mestre",
+            border_style="gold1",
+        )
+    )
+
+
+def renderizar_arena(turno: int, arena: Arena, l1: LutadorCombate, l2: LutadorCombate, ultimo_evento: str):
     console.clear()
     console.print(
         Panel(
             f"[bold yellow]⚔️  RPG BATTLEGROUNDS - TURNO {turno} ⚔️[/bold yellow]\n"
-            f"[italic white]Arena: {arena}[/italic white]",
+            f"[italic white]Arena: {arena['nome']} — {arena['descricao']}[/italic white]\n"
+            f"[bold yellow]Efeito: {arena['efeito']}[/bold yellow]",
             box=box.DOUBLE,
             expand=False,
         )
+    )
+    console.print(
+        "[dim]Descreva livremente como executa o golpe, usando a arena a seu favor. "
+        "Também pode informar uma habilidade ou item, ou usar 'def' para se proteger.[/dim]"
     )
 
     tabela = Table(box=box.ROUNDED, expand=True)
@@ -52,10 +102,13 @@ def renderizar_arena(turno: int, arena: str, l1: LutadorCombate, l2: LutadorComb
         info = (
             f"HP:   {criar_barra(l.hp, ab.hp_max, 'green' if l.hp > 35 else 'red')}\n"
             f"Mana: {criar_barra(l.mana, ab.mana_max, 'blue')}\n"
+            f"[italic]{l.ficha.personalidade or 'Personalidade não definida'}[/italic]\n"
+            f"[dim]{shorten(l.ficha.historia, width=90, placeholder='…') if l.ficha.historia else 'História não registrada'}[/dim]\n"
             f"[bold]Atributos:[/bold] FOR {ab.forca} | AGI {ab.agilidade} | ARC {ab.arcano}\n"
             f"[bold]Status:[/bold] {formatar_status(l.status_ativos)}\n"
             f"[bold]Habilidades:[/bold] {', '.join(ab.habilidades_base)}\n"
-            f"[bold]Inventário:[/bold] {', '.join(l.ficha.inventario) if l.ficha.inventario else 'Vazio'}\n"
+            f"[bold]Inventário ({len(l.ficha.inventario)}/{LIMITE_INVENTARIO}):[/bold] "
+            f"{', '.join(l.ficha.inventario) if l.ficha.inventario else 'Vazio'}\n"
             f"[bold yellow]Memória Evolutiva:[/bold yellow]\n  {mem_txt}"
         )
         colunas.append(info)
@@ -71,6 +124,10 @@ def criar_novo_personagem() -> FichaEvolutiva:
     console.print(Panel("[bold cyan]✨ CRIADOR DE FICHA EVOLUTIVA ✨[/bold cyan]", expand=False))
     nome = Prompt.ask("[bold]Nome do lutador[/bold]").strip() or f"Lutador_{random.randint(10, 99)}"
     classe = Prompt.ask("[bold]Classe ou conceito livre[/bold] (ex: Ninja, Samurai Ciborgue, Mago)").strip() or "Guerreiro"
+    conceito = Prompt.ask(
+        "[bold]Breve conceito ou motivação[/bold] (opcional; Enter para a IA criar)",
+        default="",
+    ).strip()
 
     console.print("\n[bold]Escolha o arquétipo (atributos base fixos para equilíbrio PvP):[/bold]")
     console.print("  [cyan]1.[/cyan] Vanguarda  — 125 HP | 55 Mana | Força 8, Agilidade 4, Arcano 3")
@@ -96,7 +153,9 @@ def criar_novo_personagem() -> FichaEvolutiva:
 
     while True:
         with console.status("[bold green]Forjando habilidades e itens da classe...[/bold green]", spinner="dots"):
-            habs, itens, erro = gerar_kit_inicial(nome, classe, foco)
+            habs, itens, historia, personalidade, erro = gerar_kit_inicial(
+                nome, classe, foco, conceito
+            )
         if erro:
             console.print(f"[yellow]Aviso da IA ({erro}). Usando kit padrão da classe.[/yellow]")
 
@@ -104,7 +163,9 @@ def criar_novo_personagem() -> FichaEvolutiva:
             Panel(
                 f"[bold]Kit gerado para {nome} ({classe}):[/bold]\n"
                 f"• [bold cyan]Habilidades:[/bold cyan] {', '.join(habs)}\n"
-                f"• [bold yellow]Inventário:[/bold yellow] {', '.join(itens)}",
+                f"• [bold yellow]Inventário:[/bold yellow] {', '.join(itens)}\n"
+                f"• [bold]História:[/bold] {historia}\n"
+                f"• [bold]Personalidade:[/bold] {personalidade}",
                 border_style="cyan",
             )
         )
@@ -136,6 +197,8 @@ def criar_novo_personagem() -> FichaEvolutiva:
         atributos_base=atributos,
         inventario=itens,
         memoria_evolutiva=[],
+        historia=historia,
+        personalidade=personalidade,
     )
     caminho = salvar_ficha(ficha)
 
@@ -167,6 +230,7 @@ def selecionar_ou_criar_jogador(numero_jogador: int, escolhido_p1: Optional[str]
             tabela.add_column("#", style="bold cyan", width=3)
             tabela.add_column("Lutador", style="bold")
             tabela.add_column("Atributos & Kit")
+            tabela.add_column("História & Personalidade")
             tabela.add_column("Placar", width=9)
             tabela.add_column("Memória Evolutiva")
 
@@ -186,7 +250,18 @@ def selecionar_ou_criar_jogador(numero_jogador: int, escolhido_p1: Optional[str]
                     if f.memoria_evolutiva
                     else "[dim]Sem cicatrizes ainda[/dim]"
                 )
-                tabela.add_row(str(idx), nome_exib, stats, f"{f.vitorias}V-{f.derrotas}D", mem)
+                narrativa = (
+                    f"{f.historia or 'História não registrada.'}\n"
+                    f"[italic]{f.personalidade or 'Personalidade não definida.'}[/italic]"
+                )
+                tabela.add_row(
+                    str(idx),
+                    nome_exib,
+                    stats,
+                    narrativa,
+                    f"{f.vitorias}V-{f.derrotas}D",
+                    mem,
+                )
             console.print(tabela)
         else:
             console.print("[italic]Nenhuma ficha salva ainda. Crie a primeira abaixo![/italic]\n")

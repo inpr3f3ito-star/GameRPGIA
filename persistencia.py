@@ -10,7 +10,7 @@ def caminho_arquivo_ficha(nome: str) -> str:
 
 
 def salvar_ficha(ficha: FichaEvolutiva) -> str:
-    ficha.memoria_evolutiva = [m.strip() for m in ficha.memoria_evolutiva if m.strip()][:5]
+    ficha.memoria_evolutiva = [m.strip() for m in ficha.memoria_evolutiva if m.strip()][:4]
     caminho = caminho_arquivo_ficha(ficha.nome)
     with open(caminho, "w", encoding="utf-8") as f:
         json.dump(ficha.model_dump(), f, ensure_ascii=False, indent=2)
